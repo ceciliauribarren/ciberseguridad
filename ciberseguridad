@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente de Respuesta a Incidentes</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+        h1 { color: #2c3e50; font-size: 1.5rem; margin-bottom: 20px; }
+        h2 { color: #34495e; font-size: 1.2rem; margin-bottom: 15px; }
+        .step { display: none; }
+        .step.active { display: block; }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            margin: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .btn:hover { background-color: #2980b9; }
+        .btn-danger { background-color: #e74c3c; }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-success { background-color: #27ae60; }
+        .btn-success:hover { background-color: #2ecc71; }
+        
+        .result-box {
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: left;
+        }
+        .alert-phishing { background-color: #ffeaa7; border-left: 5px solid #fdcb6e; color: #d35400; }
+        .alert-malware { background-color: #ffcccc; border-left: 5px solid #ff0000; color: #990000; }
+        .alert-safe { background-color: #dff9fb; border-left: 5px solid #22a6b3; color: #130f40; }
+        
+        .action-list { margin-top: 10px; font-weight: bold; }
+        .back-btn { background-color: #95a5a6; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🛡️ Identificador de Amenazas</h1>
+    
+    <!-- PASO 1 -->
+    <div id="step1" class="step active">
+        <h2>¿De dónde viene la alerta?</h2>
+        <button class="btn" onclick="goToStep('step2')">✉️ Correo, Mensaje o Pop-up de Navegador</button>
+        <button class="btn btn-danger" onclick="goToStep('step3')">⚠️ Actividad Inusual en PC o Pérdida de Datos</button>
+    </div>
+
+    <!-- PASO 2 - PREGUNTAS -->
+    <div id="step2-q1" class="step">
+        <h2>Análisis del Mensaje</h2>
+        <p>¿Solicita contraseña, PIN, datos bancarios, o que realices una transferencia URGENTE?</p>
+        <button class="btn btn-danger" onclick="showResult('phishing', 2)">SÍ</button>
+        <button class="btn" onclick="goToStep('step2-q2')">NO</button>
+        <button class="btn back-btn" onclick="restart()">Reiniciar</button>
+    </div>
+
+    <div id="step2-q2" class="step">
+        <h2>Análisis del Mensaje</h2>
+        <p>¿Contiene un archivo adjunto extraño (ZIP, EXE, macro) o un enlace a una web con errores?</p>
+        <button class="btn btn-danger" onclick="showResult('malware-phishing', 2)">SÍ</button>
+        <button class="btn" onclick="goToStep('step2-q3')">NO</button>
+        <button class="btn back-btn" onclick="restart()">Reiniciar</button>
+    </div>
+
+    <div id="step2-q3" class="step">
+        <h2>Análisis del Mensaje</h2>
+        <p>¿Tiene errores gramaticales, logo pixelado, dominio extraño o tono amenazante/tentador?</p>
+        <button class="btn btn-danger" onclick="showResult('phishing', 2)">SÍ</button>
+        <button class="btn" onclick="goToStep('step2-q4')">NO</button>
+        <button class="btn back-btn" onclick="restart()">Reiniciar</button>
+    </div>
+
+    <div id="step2-q4" class="step">
+        <h2>Verificación</h2>
+        <p>¿Tuvo la precaución de verificarlo? (llamando, usando un canal seguro)</p>
+        <button class="btn btn-success" onclick="showResult('safe', 2)">SÍ (Verificado Legítimo)</button>
+        <button class="btn btn-danger" onclick="showResult('alert', 2)">NO (No verificado)</button>
+        <button class="btn back-btn" onclick="restart()">Reiniciar</button>
+    </div>
+
+    <!-- PASO 3 - SELECCIÓN -->
+    <div id="step3" class="step">
+        <h2>Análisis del Sistema/PC</h2>
+        <p>Selecciona la situación que estás experimentando:</p>
+        <button class="btn" onclick="showResult('malware-sys', 3)">🐢 PC lenta / Ventanas emergentes / Archivos bloqueados</button>
+        <button class="btn" onclick="showResult('malware-data', 3)">📂 Archivos nuevos o carpetas modificadas SOLAS</button>
+        <button class="btn" onclick="showResult('leak-bank', 3)">💳 Alerta bancaria / Transacciones desconocidas</button>
+        <button class="btn" onclick="showResult('leak-vpn', 3)">🔐 VPN o Acceso Remoto no funciona</button>
+        <button class="btn" onclick="showResult('malware-mail', 3)">📧 Compañero recibió correo extraño mío</button>
+        <button class="btn back-btn" onclick="restart()">Reiniciar</button>
+    </div>
+
+    <!-- PANTALLA DE RESULTADOS -->
+    <div id="result" class="step">
+        <h2 id="result-title">Resultado</h2>
+        <div id="result-content" class="result-box"></div>
+        <button class="btn back-btn" onclick="restart()">Comenzar de nuevo</button>
+    </div>
+
+</div>
+
+<script>
+    function goToStep(stepId) {
+        document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+        document.getElementById(stepId).classList.add('active');
+    }
+
+    function restart() {
+        goToStep('step1');
+    }
+
+    function showResult(type, originStep) {
+        goToStep('result');
+        const content = document.getElementById('result-content');
+        let html = '';
+
+        // LÓGICA PASO 2
+        if (originStep === 2) {
+            const actions = `
+                <div class="action-list">
+                    ❌ NO hagas clic<br>
+                    ❌ NO respondas<br>
+                    ❌ NO descargues archivos<br>
+                    📢 Reporta al equipo de IT/Seguridad
+                </div>`;
+
+            if (type === 'phishing') {
+                html = `<div class="alert-phishing"><h3>🎣 ALERTA: PHISHING DETECTADO</h3><p>Este mensaje intenta robar tus credenciales.</p>${actions}</div>`;
+            } else if (type === 'malware-phishing') {
+                html = `<div class="alert-malware"><h3>☣️ ALERTA: MALWARE / PHISHING</h3><p>El archivo o enlace es peligroso.</p>${actions}</div>`;
+            } else if (type === 'safe') {
+                html = `<div class="alert-safe"><h3>✅ NO ES UNA AMENAZA</h3><p>Has verificado que el origen es legítimo. Puedes proceder con precaución.</p></div>`;
+            } else if (type === 'alert') {
+                html = `<div class="alert-phishing"><h3>⛔ ALERTA PREVENTIVA</h3><p>No has verificado el origen. Por seguridad, asume que es una amenaza.</p>${actions}</div>`;
+            }
+        }
+
+        // LÓGICA PASO 3
+        if (originStep === 3) {
+            const commonActionPC = `🔌 <b>PC de Escritorio:</b> Desconecta CABLE DE RED (Ethernet) o apaga Wi-Fi. (No apagues la PC de golpe).`;
+            const commonActionAccount = `🔑 <b>Cuentas:</b> Cambia tu contraseña desde OTRO dispositivo seguro.`;
+            const report = `📢 Reporta a IT indicando la hora exacta: <b>${new Date().toLocaleTimeString()}</b>`;
+
+            if (type === 'malware-sys') {
+                html = `<div class="alert-malware"><h3>☣️ POSIBLE MALWARE / RANSOMWARE</h3>
+                        <p>Tu equipo muestra signos de infección.</p>
+                        <hr>
+                        <p>${commonActionPC}</p>
+                        <p>${report}</p></div>`;
+            } else if (type === 'malware-data' || type === 'malware-mail') {
+                html = `<div class="alert-malware"><h3>☣️ MALWARE / FUGA DE DATOS</h3>
+                        <p>Hay actividad no autorizada en tus archivos o correo.</p>
+                        <hr>
+                        <p>${commonActionPC}</p>
+                        <p>${commonActionAccount}</p>
+                        <p>${report}</p></div>`;
+            } else if (type === 'leak-bank' || type === 'leak-vpn') {
+                html = `<div class="alert-phishing"><h3>🔓 FUGA DE DATOS / CREDENCIALES</h3>
+                        <p>Tus accesos han sido comprometidos.</p>
+                        <hr>
+                        <p>${commonActionAccount}</p>
+                        <p>${report}</p></div>`;
+            }
+        }
+
+        content.innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
